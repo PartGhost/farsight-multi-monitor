@@ -2,6 +2,10 @@
 
 Each entry says whether it changed the addon, the app, or both. When only the app changes, the addon download is the same as the version before.
 
+## 1.1.13 (addon only)
+
+- Talking to a flight master no longer closes the map and other panels. The same goes for the Great Vault, the Delves picker, mission tables, Chromie Time and other windows that open in the middle of the screen. The game menu and the options still close everything.
+
 ## 1.1.12 (addon only)
 
 - Talking to an NPC or picking up a quest no longer closes the map, the character sheet and other panels. NPC windows still replace each other as before. The game menu, the options and other full-screen windows still close everything.

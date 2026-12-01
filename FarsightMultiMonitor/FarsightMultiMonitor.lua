@@ -287,9 +287,11 @@ local function releasePanels()
 	end
 	for name, attributes in pairs(UIPanelWindows) do
 		local frame = _G[name]
-		if frame and attributes.area and not MANAGED_PANEL_AREAS[attributes.area] and not MANAGED_PANELS[name] and not frame:IsProtected() then
+		local area = attributes.area
+		local managed = MANAGED_PANEL_AREAS[area] and attributes.allowOtherPanels ~= 1
+		if frame and area and not managed and not MANAGED_PANELS[name] and not frame:IsProtected() then
 			attributes.area = nil
-			releasedPanels[frame] = attributes
+			releasedPanels[frame] = { attributes = attributes, area = area }
 			tinsert(UISpecialFrames, name)
 		end
 	end
@@ -300,19 +302,24 @@ local function isInteractionPanel(attributes)
 end
 
 local function showReleasedPanel(frame)
-	local attributes = releasedPanels[frame]
-	if not attributes then
+	local released = releasedPanels[frame]
+	if not released then
 		return
 	end
 	if not frame:GetPoint() then
 		local scale = frame:GetScale()
-		frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", GetUIPanelLayoutAttribute("LEFT_OFFSET") / scale, GetUIPanelLayoutAttribute("TOP_OFFSET") / scale)
+		local top = GetUIPanelLayoutAttribute("TOP_OFFSET") / scale
+		if released.area == "center" then
+			frame:SetPoint("TOP", UIParent, "TOP", 0, top)
+		else
+			frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", GetUIPanelLayoutAttribute("LEFT_OFFSET") / scale, top)
+		end
 	end
-	if not isInteractionPanel(attributes) then
+	if not isInteractionPanel(released.attributes) then
 		return
 	end
-	for other, otherAttributes in pairs(releasedPanels) do
-		if other ~= frame and other:IsShown() and isInteractionPanel(otherAttributes) then
+	for other, otherReleased in pairs(releasedPanels) do
+		if other ~= frame and other:IsShown() and isInteractionPanel(otherReleased.attributes) then
 			other:Hide()
 		end
 	end
