@@ -2,6 +2,12 @@
 
 Each entry says whether it changed the addon, the app, or both. When only the app changes, the addon download is the same as the version before.
 
+## 1.1.14 (addon only)
+
+- The map stays open when you open the talent tree, your collections or the shop, and when you take a flight.
+- Collections and other windows Blizzard protects no longer close the map and other panels.
+- Escape closes the map and those windows one at a time, in combat too.
+
 ## 1.1.13 (addon only)
 
 - Talking to a flight master no longer closes the map and other panels. The same goes for the Great Vault, the Delves picker, mission tables, Chromie Time and other windows that open in the middle of the screen. The game menu and the options still close everything.

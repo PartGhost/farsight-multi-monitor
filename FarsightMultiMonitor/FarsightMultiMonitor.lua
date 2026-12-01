@@ -24,7 +24,7 @@ local SCALE_GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber"
 local SCALE_GRIP_SIZE = 16
 local SCALE_GRIP_INSET = 4
 local MANAGED_PANEL_AREAS = { center = true, full = true }
-local MANAGED_PANELS = { WorldMapFrame = true }
+local SECURE_CLOSE_PANELS = { WorldMapFrame = true }
 
 local screenFrame = CreateFrame("Frame")
 screenFrame:SetAllPoints()
@@ -281,18 +281,39 @@ local function adoptSaved()
 	end
 end
 
+local function addSecureClose(frame, name)
+	local closer = CreateFrame("Button", "FarsightClose" .. name, frame, "SecureHandlerShowHideTemplate,SecureHandlerClickTemplate")
+	closer:SetFrameRef("panel", frame)
+	closer:SetAttribute("_onshow", [[self:SetBindingClick(true, "ESCAPE", self)]])
+	closer:SetAttribute("_onhide", [[self:ClearBindings()]])
+	closer:SetAttribute("_onclick", [[self:GetFrameRef("panel"):Hide(true)]])
+end
+
+local function releasable(frame, attributes, secure)
+	if not attributes.area or frame:GetAttribute("UIPanelLayout-defined") then
+		return false
+	end
+	if MANAGED_PANEL_AREAS[attributes.area] and attributes.allowOtherPanels ~= 1 then
+		return false
+	end
+	return not (secure and InCombatLockdown())
+end
+
 local function releasePanels()
 	if not spanned then
 		return
 	end
 	for name, attributes in pairs(UIPanelWindows) do
 		local frame = _G[name]
-		local area = attributes.area
-		local managed = MANAGED_PANEL_AREAS[area] and attributes.allowOtherPanels ~= 1
-		if frame and area and not managed and not MANAGED_PANELS[name] and not frame:IsProtected() then
+		local secure = frame and (frame:IsProtected() or SECURE_CLOSE_PANELS[name])
+		if frame and releasable(frame, attributes, secure) then
+			releasedPanels[frame] = { attributes = attributes, area = attributes.area }
 			attributes.area = nil
-			releasedPanels[frame] = { attributes = attributes, area = area }
-			tinsert(UISpecialFrames, name)
+			if secure then
+				addSecureClose(frame, name)
+			else
+				tinsert(UISpecialFrames, name)
+			end
 		end
 	end
 end
@@ -306,7 +327,7 @@ local function showReleasedPanel(frame)
 	if not released then
 		return
 	end
-	if not frame:GetPoint() then
+	if not frame:GetPoint() and not isLocked(frame) then
 		local scale = frame:GetScale()
 		local top = GetUIPanelLayoutAttribute("TOP_OFFSET") / scale
 		if released.area == "center" then
@@ -319,7 +340,7 @@ local function showReleasedPanel(frame)
 		return
 	end
 	for other, otherReleased in pairs(releasedPanels) do
-		if other ~= frame and other:IsShown() and isInteractionPanel(otherReleased.attributes) then
+		if other ~= frame and other:IsShown() and isInteractionPanel(otherReleased.attributes) and not isLocked(other) then
 			other:Hide()
 		end
 	end
@@ -514,7 +535,11 @@ function handlers.DISPLAY_SIZE_CHANGED()
 	releasePanels()
 end
 
-handlers.PLAYER_REGEN_ENABLED = applyViewport
+function handlers.PLAYER_REGEN_ENABLED()
+	applyViewport()
+	releasePanels()
+end
+
 handlers.UI_SCALE_CHANGED = applyViewport
 
 function handlers.PLAYER_LOGOUT()
