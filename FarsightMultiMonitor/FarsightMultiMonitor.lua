@@ -23,6 +23,8 @@ local MAP_MIN_SCALE = 0.5
 local SCALE_GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber"
 local SCALE_GRIP_SIZE = 16
 local SCALE_GRIP_INSET = 4
+local MANAGED_PANEL_AREAS = { center = true, full = true }
+local MANAGED_PANELS = { WorldMapFrame = true }
 
 local screenFrame = CreateFrame("Frame")
 screenFrame:SetAllPoints()
@@ -69,6 +71,7 @@ local windowScales = {}
 local dragged
 local moveStarts = {}
 local appliedCVars = {}
+local releasedPanels = {}
 
 function ns.isSpanned()
 	return spanned
@@ -278,6 +281,43 @@ local function adoptSaved()
 	end
 end
 
+local function releasePanels()
+	if not spanned then
+		return
+	end
+	for name, attributes in pairs(UIPanelWindows) do
+		local frame = _G[name]
+		if frame and attributes.area and not MANAGED_PANEL_AREAS[attributes.area] and not MANAGED_PANELS[name] and not frame:IsProtected() then
+			attributes.area = nil
+			releasedPanels[frame] = attributes
+			tinsert(UISpecialFrames, name)
+		end
+	end
+end
+
+local function isInteractionPanel(attributes)
+	return attributes.whileDead ~= 1 and (attributes.pushable or 0) == 0
+end
+
+local function showReleasedPanel(frame)
+	local attributes = releasedPanels[frame]
+	if not attributes then
+		return
+	end
+	if not frame:GetPoint() then
+		local scale = frame:GetScale()
+		frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", GetUIPanelLayoutAttribute("LEFT_OFFSET") / scale, GetUIPanelLayoutAttribute("TOP_OFFSET") / scale)
+	end
+	if not isInteractionPanel(attributes) then
+		return
+	end
+	for other, otherAttributes in pairs(releasedPanels) do
+		if other ~= frame and other:IsShown() and isInteractionPanel(otherAttributes) then
+			other:Hide()
+		end
+	end
+end
+
 local function takesClicks(frame)
 	return frame:GetObjectType() ~= "Frame" or frame:GetScript("OnMouseDown") or frame:GetScript("OnMouseUp")
 end
@@ -321,10 +361,21 @@ local function nearestMonitor(x, y)
 	return nearestIndex, shiftX, shiftY
 end
 
+local function insideAdopted(frame)
+	local parent = frame:GetParent()
+	while parent do
+		if adopted[parent] then
+			return true
+		end
+		parent = parent:GetParent()
+	end
+	return false
+end
+
 local function canMove(frame)
 	local name = frame:GetName()
 	local _, explicitlyProtected = frame:IsProtected()
-	return name and not (explicitlyProtected and issecurevariable(name)) and not frame.system and not isLocked(frame) and not isMaximized(frame)
+	return name and not (explicitlyProtected and issecurevariable(name)) and not frame.system and not isLocked(frame) and not isMaximized(frame) and not insideAdopted(frame)
 end
 
 local function savePosition(frame)
@@ -447,11 +498,13 @@ function handlers.ADDON_LOADED(name)
 		EventUtil.ContinueOnAddOnLoaded("Blizzard_WorldMap", setupMap)
 	end
 	adoptSaved()
+	releasePanels()
 end
 
 function handlers.DISPLAY_SIZE_CHANGED()
 	applyViewport()
 	adoptSaved()
+	releasePanels()
 end
 
 handlers.PLAYER_REGEN_ENABLED = applyViewport
@@ -513,6 +566,7 @@ end)
 applyViewport()
 hooksecurefunc(UIParent, "SetPoint", applyViewport)
 CinematicFrame:HookScript("OnHide", applyViewport)
+hooksecurefunc("ShowUIPanel", showReleasedPanel)
 
 EventUtil.ContinueOnAddOnLoaded("Blizzard_BarbershopUI", function()
 	BarberShopFrame:SetAllPoints(UIParent)

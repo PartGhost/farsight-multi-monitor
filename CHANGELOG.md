@@ -2,6 +2,11 @@
 
 Each entry says whether it changed the addon, the app, or both. When only the app changes, the addon download is the same as the version before.
 
+## 1.1.12 (addon only)
+
+- Talking to an NPC or picking up a quest no longer closes the map, the character sheet and other panels. NPC windows still replace each other as before. The game menu, the options and other full-screen windows still close everything.
+- Buttons that sit on another window, such as Zygor's map button, move with that window again instead of staying where they were dragged. If Zygor's map button or Spoken's Place Story panel stands away from the map, run `/run for _,l in pairs(FarsightMultiMonitorDB) do if type(l)=="table" then l.ZygorWorldMapMenu=nil end end ReloadUI()` once.
+
 ## 1.1.11 (app only)
 
 - The app finds WoW through Battle.net's own list of installed games, so it works on PCs where Battle.net didn't add WoW to Windows' installed apps.
