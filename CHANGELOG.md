@@ -2,6 +2,11 @@
 
 Each entry says whether it changed the addon, the app, or both. When only the app changes, the addon download is the same as the version before.
 
+## 1.1.15 (addon only)
+
+- The trade window opens again. It, and the other windows that no longer close the map, open at the usual spot on the left instead of a spot the game saved for them long ago, which could be where you couldn't see it.
+- The trade window can be dragged, and it opens where you left it. Dropping an item or gold on it still works.
+
 ## 1.1.14 (addon only)
 
 - The map stays open when you open the talent tree, your collections or the shop, and when you take a flight.

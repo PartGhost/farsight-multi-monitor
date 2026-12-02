@@ -327,7 +327,9 @@ local function showReleasedPanel(frame)
 	if not released then
 		return
 	end
-	if not frame:GetPoint() and not isLocked(frame) then
+	if (frame:IsUserPlaced() or not frame:GetPoint()) and not moveStarts[frame] and not isLocked(frame) then
+		frame:SetUserPlaced(false)
+		frame:ClearAllPoints()
 		local scale = frame:GetScale()
 		local top = GetUIPanelLayoutAttribute("TOP_OFFSET") / scale
 		if released.area == "center" then
@@ -347,7 +349,7 @@ local function showReleasedPanel(frame)
 end
 
 local function takesClicks(frame)
-	return frame:GetObjectType() ~= "Frame" or frame:GetScript("OnMouseDown") or frame:GetScript("OnMouseUp")
+	return frame:GetObjectType() ~= "Frame" or frame:GetScript("OnMouseDown")
 end
 
 local function fillsUI(frame)
