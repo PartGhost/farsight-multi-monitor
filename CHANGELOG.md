@@ -2,6 +2,10 @@
 
 Each entry says whether it changed the addon, the app, or both. When only the app changes, the addon download is the same as the version before.
 
+## 1.1.16 (addon only)
+
+- Frames you snap to the grid in Edit Mode stay where you drop them. Snapping one by its left or bottom edge used to throw it a whole monitor to the right, often where no monitor shows it. A frame that already went missing needs resetting in Edit Mode: for the player frame, open Edit Mode, run `/run PlayerFrame:ResetToDefaultPosition()` and click Save.
+
 ## 1.1.15 (addon only)
 
 - The trade window opens again. It, and the other windows that no longer close the map, open at the usual spot on the left instead of a spot the game saved for them long ago, which could be where you couldn't see it.

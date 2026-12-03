@@ -606,6 +606,35 @@ EventUtil.ContinueOnAddOnLoaded("Blizzard_BarbershopUI", function()
 	BarberShopFrame:SetAllPoints(UIParent)
 end)
 
+local function fixGridSnap(frame, frameInfo)
+	if frameInfo.frame ~= UIParent or frameInfo.offset == 0 then
+		return
+	end
+	local point, relativeTo, relativePoint, offsetX, offsetY = frame:GetPoint(1)
+	local scale = frame:GetScale()
+	if frameInfo.point == "LEFT" then
+		offsetX = offsetX - EditModeMagnetismManager.topLevelParentLeft / scale
+	elseif frameInfo.point == "BOTTOM" then
+		offsetY = offsetY - EditModeMagnetismManager.topLevelParentBottom / scale
+	else
+		return
+	end
+	frame:SetPointBase(point, relativeTo, relativePoint, offsetX, offsetY)
+end
+
+local function hookGridSnap(frame)
+	hooksecurefunc(frame, "SnapToFrame", fixGridSnap)
+end
+
+EventUtil.ContinueOnAddOnLoaded("Blizzard_EditMode", function()
+	for _, frame in ipairs(EditModeManagerFrame.registeredSystemFrames) do
+		hookGridSnap(frame)
+	end
+	hooksecurefunc(EditModeManagerFrame, "RegisterSystemFrame", function(_, frame)
+		hookGridSnap(frame)
+	end)
+end)
+
 hooksecurefunc(InputUtil, "AnchorRegionToCursor", function(region, point)
 	local x, y = GetCursorPosition()
 	local scale = UIParent:GetEffectiveScale()
