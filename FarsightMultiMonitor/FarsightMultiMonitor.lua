@@ -420,6 +420,11 @@ local function savePosition(frame)
 	restore(frame)
 end
 
+local function isNudging(frame)
+	local keys = frame.downKeys
+	return keys and frame:CanBeMoved() and (keys.UP or keys.DOWN or keys.LEFT or keys.RIGHT)
+end
+
 for _, widgetType in ipairs(MOVABLE_TYPES) do
 	local methods = getmetatable(CreateFrame(widgetType)).__index
 	hooksecurefunc(methods, "StartMoving", function(frame)
@@ -430,7 +435,21 @@ for _, widgetType in ipairs(MOVABLE_TYPES) do
 	hooksecurefunc(methods, "StopMovingOrSizing", function(frame)
 		local start = moveStarts[frame]
 		moveStarts[frame] = nil
-		if not start or not spanned then
+		if not spanned then
+			return
+		end
+		if not start then
+			if isNudging(frame) then
+				local toFrame = UIParent:GetEffectiveScale() / frame:GetEffectiveScale()
+				local points = {}
+				for index = 1, frame:GetNumPoints() do
+					points[index] = { frame:GetPoint(index) }
+				end
+				methods.ClearAllPoints(frame)
+				for _, anchor in ipairs(points) do
+					methods.SetPoint(frame, anchor[1], anchor[2], anchor[3], anchor[4] - UIParent:GetLeft() * toFrame, anchor[5] - UIParent:GetBottom() * toFrame)
+				end
+			end
 			return
 		end
 		local x, y = GetCursorPosition()

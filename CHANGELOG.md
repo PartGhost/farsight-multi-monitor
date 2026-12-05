@@ -2,6 +2,10 @@
 
 Each entry says whether it changed the addon, the app, or both. When only the app changes, the addon download is the same as the version before.
 
+## 1.1.17 (addon only)
+
+- Nudging a frame with the arrow keys in Edit Mode moves it one step. It used to throw it a whole monitor to the right, often where no monitor shows it. The party, raid, boss and arena frames can still shift sideways when you save a layout with them moved from their default spots, so keep those where they are for now.
+
 ## 1.1.16 (addon only)
 
 - Frames you snap to the grid in Edit Mode stay where you drop them. Snapping one by its left or bottom edge used to throw it a whole monitor to the right, often where no monitor shows it. A frame that already went missing needs resetting in Edit Mode: for the player frame, open Edit Mode, run `/run PlayerFrame:ResetToDefaultPosition()` and click Save.
