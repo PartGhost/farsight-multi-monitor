@@ -23,6 +23,7 @@ local MAP_MIN_SCALE = 0.5
 local SCALE_GRIP_TEXTURE = "Interface\\ChatFrame\\UI-ChatIM-SizeGrabber"
 local SCALE_GRIP_SIZE = 16
 local SCALE_GRIP_INSET = 4
+local SCALE_GRIP_STRATA = "DIALOG"
 local MANAGED_PANEL_AREAS = { center = true, full = true }
 local SECURE_CLOSE_PANELS = { WorldMapFrame = true }
 
@@ -69,6 +70,7 @@ local restore
 local fitting = false
 local windowScales = {}
 local dragged
+local heldMap
 local moveStarts = {}
 local appliedCVars = {}
 local releasedPanels = {}
@@ -365,17 +367,16 @@ local function windowOf(frame)
 	return frame
 end
 
-local function handlesDrag(focus, window)
+local function dragHandle(focus, window)
 	while focus do
 		if focus:GetScript("OnDragStart") then
-			return true
+			return focus
 		end
 		if focus == window then
-			return false
+			return
 		end
 		focus = focus:GetParent()
 	end
-	return false
 end
 
 local function nearestMonitor(x, y)
@@ -502,6 +503,42 @@ local function startScaling(map, grip)
 	end)
 end
 
+local function logWidth(map)
+	return map.QuestLog:IsShown() and map.questLogWidth or 0
+end
+
+local function applyMapSize(map)
+	local size = FarsightMultiMonitorDB.mapSize
+	if not size or isMaximized(map) or isLocked(map) then
+		return
+	end
+	map:SetSize(size.width + logWidth(map), size.height)
+	map:UpdateSpacerFrameAnchoring()
+end
+
+local function startSizing(map, grip)
+	if not spanned or isLocked(map) then
+		return
+	end
+	if not positions[map:GetName()] then
+		savePosition(map)
+	end
+	local startX, startY = GetCursorPosition()
+	local startWidth = map:GetWidth() - logWidth(map)
+	local startHeight = map:GetHeight()
+	grip:SetScript("OnUpdate", function()
+		local x, y = GetCursorPosition()
+		local scale = map:GetEffectiveScale()
+		local monitorFrame = homeMonitor(map)
+		local toMap = monitorFrame:GetEffectiveScale() / scale
+		FarsightMultiMonitorDB.mapSize = {
+			width = Clamp(startWidth + (x - startX) / scale, map.minimizedWidth * MAP_MIN_SCALE, monitorFrame:GetWidth() * toMap - logWidth(map)),
+			height = Clamp(startHeight + (startY - y) / scale, map.minimizedHeight * MAP_MIN_SCALE, monitorFrame:GetHeight() * toMap),
+		}
+		applyMapSize(map)
+	end)
+end
+
 local function setupMap()
 	local map = WorldMapFrame
 	adopt(map)
@@ -516,8 +553,17 @@ local function setupMap()
 	grip:SetPushedTexture(SCALE_GRIP_TEXTURE .. "-Down")
 	grip:SetHighlightTexture(SCALE_GRIP_TEXTURE .. "-Highlight")
 	grip:SetShown(spanned and not isMaximized(map))
+	if OpenMapAPI and spanned then
+		OpenMapAPI.HoldWindow(addonName, true)
+		heldMap = map
+		grip:SetFrameStrata(SCALE_GRIP_STRATA)
+		hooksecurefunc(map, "Minimize", applyMapSize)
+		hooksecurefunc(map, "SetQuestLogPanelShown", applyMapSize)
+		applyMapSize(map)
+	end
+	local startResize = heldMap and startSizing or startScaling
 	grip:SetScript("OnMouseDown", function()
-		startScaling(map, grip)
+		startResize(map, grip)
 	end)
 	grip:SetScript("OnMouseUp", function()
 		if grip:GetScript("OnUpdate") then
@@ -588,7 +634,8 @@ function handlers.GLOBAL_MOUSE_DOWN(button)
 		end
 		return
 	end
-	if handlesDrag(focus, frame) or not canMove(frame) then
+	local handle = dragHandle(focus, frame)
+	if handle and (frame ~= heldMap or handle:IsMovable()) or not canMove(frame) then
 		return
 	end
 	adopt(frame)
@@ -700,6 +747,7 @@ SlashCmdList.FSMRESET = function()
 	wipe(positions)
 	FarsightMultiMonitorDB.mapScale = nil
 	FarsightMultiMonitorDB.mapShift = nil
+	FarsightMultiMonitorDB.mapSize = nil
 	ReloadUI()
 end
 

@@ -2,6 +2,10 @@
 
 Each entry says whether it changed the addon, the app, or both. When only the app changes, the addon download is the same as the version before.
 
+## 1.1.18 (addon only)
+
+- With OpenMap installed, the windowed map keeps its size and spot when you close and open it. OpenMap took it for off the screen and reset it every time it opened. Farsight now looks after the windowed map instead: drag it by its top edge, and size it to any width and height with the small grip in its bottom-right corner. OpenMap's own corner grips do nothing while Farsight has the map, so turn on Lock the map window in OpenMap's options to hide them.
+
 ## 1.1.17 (addon only)
 
 - Nudging a frame with the arrow keys in Edit Mode moves it one step. It used to throw it a whole monitor to the right, often where no monitor shows it. The party, raid, boss and arena frames can still shift sideways when you save a layout with them moved from their default spots, so keep those where they are for now.

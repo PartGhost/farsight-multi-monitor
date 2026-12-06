@@ -2,6 +2,7 @@
 ## Title: Farsight Multi-Monitor
 ## Notes: Keeps the game on your main monitor and lets panels live on the others.
 ## SavedVariables: FarsightMultiMonitorDB
+## OptionalDeps: OpenMap
 ## IconTexture: Interface\AddOns\FarsightMultiMonitor\Textures\icon
 
 Layout.lua
