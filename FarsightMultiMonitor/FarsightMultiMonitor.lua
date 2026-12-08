@@ -228,6 +228,12 @@ local function keepPlace(frame)
 	end
 end
 
+local function fitMaximized(frame)
+	if isMaximized(frame) then
+		fitMonitor(frame)
+	end
+end
+
 local function clearFit(frame)
 	local scale = windowScales[frame]
 	if not scale or isLocked(frame) then
@@ -266,7 +272,7 @@ local function adopt(frame)
 	hooksecurefunc(frame, "SetScale", keepPlace)
 	if frame.UpdateMaximizedSize then
 		hooksecurefunc(frame, "UpdateMaximizedSize", fitMonitor)
-		frame:HookScript("OnSizeChanged", keepPlace)
+		frame:HookScript("OnSizeChanged", fitMaximized)
 		hooksecurefunc(frame, "Minimize", clearFit)
 		hooksecurefunc(frame, "SetAlpha", keepOpaque)
 		keepMainMonitorVisible(frame)
@@ -513,7 +519,6 @@ local function applyMapSize(map)
 		return
 	end
 	map:SetSize(size.width + logWidth(map), size.height)
-	map:UpdateSpacerFrameAnchoring()
 end
 
 local function startSizing(map, grip)
@@ -536,6 +541,7 @@ local function startSizing(map, grip)
 			height = Clamp(startHeight + (startY - y) / scale, map.minimizedHeight * MAP_MIN_SCALE, monitorFrame:GetHeight() * toMap),
 		}
 		applyMapSize(map)
+		map:OnFrameSizeChanged()
 	end)
 end
 
@@ -557,9 +563,7 @@ local function setupMap()
 		OpenMapAPI.HoldWindow(addonName, true)
 		heldMap = map
 		grip:SetFrameStrata(SCALE_GRIP_STRATA)
-		hooksecurefunc(map, "Minimize", applyMapSize)
 		hooksecurefunc(map, "SetQuestLogPanelShown", applyMapSize)
-		applyMapSize(map)
 	end
 	local startResize = heldMap and startSizing or startScaling
 	grip:SetScript("OnMouseDown", function()

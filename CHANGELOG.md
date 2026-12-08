@@ -2,6 +2,10 @@
 
 Each entry says whether it changed the addon, the app, or both. When only the app changes, the addon download is the same as the version before.
 
+## 1.1.19 (addon only)
+
+- The world map opens cleanly again after you size it with the grip. Since 1.1.18 it could throw "Scale must be > 0" errors when opened or when the quest log was shown, and the next close then threw a world quest error.
+
 ## 1.1.18 (addon only)
 
 - With OpenMap installed, the windowed map keeps its size and spot when you close and open it. OpenMap took it for off the screen and reset it every time it opened. Farsight now looks after the windowed map instead: drag it by its top edge, and size it to any width and height with the small grip in its bottom-right corner. OpenMap's own corner grips do nothing while Farsight has the map, so turn on Lock the map window in OpenMap's options to hide them.
